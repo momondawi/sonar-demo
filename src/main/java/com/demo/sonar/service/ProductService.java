@@ -10,20 +10,17 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
-/**
- * ProductService - VERSION CORRIGÉE (branche fix).
- */
 @Service
-public class ProductServiceFixed {
+public class ProductService {
 
-    private static final Logger logger = LoggerFactory.getLogger(ProductServiceFixed.class);
+    private static final Logger logger = LoggerFactory.getLogger(ProductService.class);
 
-    // ✅ FIX S109: constante nommée au lieu de magic number
+    // ✅ FIX S109: constante nommée
     private static final BigDecimal AFFORDABLE_PRICE_THRESHOLD = new BigDecimal("99.99");
 
     private final ProductRepository productRepository;
 
-    public ProductServiceFixed(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository) {
         this.productRepository = productRepository;
     }
 
@@ -66,7 +63,6 @@ public class ProductServiceFixed {
         return total.divide(BigDecimal.valueOf(products.size()), 2, RoundingMode.HALF_UP);
     }
 
-    // ✅ FIX S109: constante nommée
     public List<Product> getAffordableProducts() {
         return productRepository.findByPriceLessThanEqual(AFFORDABLE_PRICE_THRESHOLD);
     }
@@ -76,7 +72,7 @@ public class ProductServiceFixed {
         return productRepository.findByNameContainingIgnoreCase(query);
     }
 
-    // ✅ FIX S106: System.out remplacé par logger
+    // ✅ FIX S106: logger au lieu de System.out
     public void processProductExport() {
         StringBuilder sb = new StringBuilder();
         List<Product> products = productRepository.findAll();

@@ -10,18 +10,14 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/**
- * User entity - VERSION CORRIGÉE (branche fix).
- */
+// ✅ FIX: java.time, serialVersionUID, equals+hashCode, constante finale
 @Entity
 @Table(name = "users")
-public class UserFixed implements Serializable {
+public class User implements Serializable {
 
-    // ✅ FIX S2057: serialVersionUID présent
     @Serial
     private static final long serialVersionUID = 1L;
 
-    // ✅ FIX S2696: constante finale (immutable)
     public static final String DEFAULT_ROLE = "USER";
 
     @Id
@@ -32,7 +28,6 @@ public class UserFixed implements Serializable {
     @Size(min = 3, max = 50)
     private String username;
 
-    // ✅ FIX S2068: plus de mot de passe en dur
     private String password;
 
     @Email
@@ -40,27 +35,23 @@ public class UserFixed implements Serializable {
 
     private String role;
 
-    // ✅ FIX S2789: java.time au lieu de java.util.Date
     private LocalDateTime createdAt;
 
-    // ✅ FIX S1068: champ inutile supprimé
-
-    public UserFixed() {
+    public User() {
         this.createdAt = LocalDateTime.now();
         this.role = DEFAULT_ROLE;
     }
 
-    public UserFixed(String username, String email) {
+    public User(String username, String email) {
         this();
         this.username = username;
         this.email = email;
     }
 
-    // ✅ FIX S1206: equals() ET hashCode() présents
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (!(obj instanceof UserFixed other)) return false;
+        if (!(obj instanceof User other)) return false;
         return Objects.equals(this.id, other.id);
     }
 
@@ -69,7 +60,6 @@ public class UserFixed implements Serializable {
         return Objects.hash(id);
     }
 
-    // Getters & Setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 

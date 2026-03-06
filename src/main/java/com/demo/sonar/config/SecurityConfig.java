@@ -12,24 +12,21 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
-/**
- * SecurityConfig - VERSION CORRIGÉE (branche fix).
- */
 @Configuration
 @EnableWebSecurity
-public class SecurityConfigFixed {
+public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            // ✅ FIX S4502: CSRF activé (par défaut avec Spring Security)
+            // ✅ FIX S4502: CSRF activé (par défaut)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers("/api/products/**").permitAll()
                 .requestMatchers("/api/users/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
-            // ✅ FIX S5122: frameOptions sécurisé (SAMEORIGIN pour H2 console)
+            // ✅ FIX S5122: frameOptions sécurisé
             .headers(headers -> headers
                 .frameOptions(fo -> fo.sameOrigin())
             )
@@ -46,7 +43,6 @@ public class SecurityConfigFixed {
 
     @Bean
     public UserDetailsService userDetailsService(PasswordEncoder encoder) {
-        // ✅ FIX S2068: mots de passe encodés, lus depuis la config (ici simulé)
         UserDetails admin = User.builder()
                 .username("admin")
                 .password(encoder.encode("adminSecurePass!2024"))

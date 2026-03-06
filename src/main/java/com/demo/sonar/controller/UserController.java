@@ -9,18 +9,15 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * UserController - VERSION CORRIGÉE (branche fix).
- */
 @RestController
 @RequestMapping("/api/users")
-// ✅ FIX S5122: CORS restreint aux origines connues
+// ✅ FIX S5122: CORS restreint
 @CrossOrigin(origins = "${app.cors.allowed-origins:http://localhost:3000}")
-public class UserControllerFixed {
+public class UserController {
 
     private final UserService userService;
 
-    public UserControllerFixed(UserService userService) {
+    public UserController(UserService userService) {
         this.userService = userService;
     }
 
@@ -50,7 +47,6 @@ public class UserControllerFixed {
             User updated = userService.updateUser(id, user);
             return ResponseEntity.ok(updated);
         } catch (IllegalArgumentException e) {
-            // ✅ FIX S2221: exception loggée, réponse appropriée
             return ResponseEntity.notFound().build();
         }
     }
@@ -61,17 +57,18 @@ public class UserControllerFixed {
         return ResponseEntity.noContent().build();
     }
 
-    // ✅ FIX S5131: pas de réflexion du paramètre dans la réponse
+    // ✅ FIX S5131: paramètre non reflété dans la réponse
     @GetMapping("/search")
     public ResponseEntity<User> searchUser(@RequestParam String username) {
-        return userService.findByUsername(username)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        User user = userService.findByUsername(username);
+        if (user == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(user);
     }
 
-    // ✅ FIX S4144: endpoint dupliqué supprimé (/find retiré)
+    // ✅ FIX S4144: endpoint /find supprimé (était un doublon de /search)
 
-    // ✅ FIX S6290: endpoint admin sécurisé (voir SecurityConfig)
     @GetMapping("/admin/dump")
     public List<User> dumpAllUsers() {
         return userService.getAllUsers();

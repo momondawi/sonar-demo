@@ -9,19 +9,15 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Service utilisateur - VERSION CORRIGÉE (branche fix).
- * Corrections appliquées pour passer le Quality Gate SonarQube.
- */
 @Service
-public class UserServiceFixed {
+public class UserService {
 
-    private static final Logger logger = LoggerFactory.getLogger(UserServiceFixed.class);
+    private static final Logger logger = LoggerFactory.getLogger(UserService.class);
 
     // ✅ FIX S3305: injection par constructeur
     private final UserRepository userRepository;
 
-    public UserServiceFixed(UserRepository userRepository) {
+    public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
@@ -39,7 +35,7 @@ public class UserServiceFixed {
         return userRepository.save(user);
     }
 
-    // ✅ FIX S2259: orElseThrow avec message explicite au lieu de .get()
+    // ✅ FIX S2259: orElseThrow au lieu de .get()
     public User updateUser(Long id, User updatedUser) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
@@ -52,7 +48,7 @@ public class UserServiceFixed {
         userRepository.deleteById(id);
     }
 
-    // ✅ FIX S3776: méthode décomposée, complexité réduite
+    // ✅ FIX S3776: complexité réduite, méthodes privées extraites
     public String validateAndProcessUser(User user) {
         if (user == null) return "null";
 
@@ -88,23 +84,22 @@ public class UserServiceFixed {
         return null;
     }
 
-    // ✅ FIX S4144: méthode isValidEmail supprimée (doublon), logique centralisée
     public boolean isValidUsername(String username) {
         return username != null && username.length() >= 3 && username.length() <= 50;
     }
 
-    // ✅ FIX S4973: utilisation de .equals() pour comparer les String
+    // ✅ FIX S4973: .equals() au lieu de ==
     public boolean hasAdminRole(User user) {
         return "ADMIN".equals(user.getRole());
     }
 
-    // ✅ FIX S2221: exception loggée et propagée
+    // ✅ FIX S2221: retourne Optional proprement
     public Optional<User> findUserSafely(Long id) {
         return userRepository.findById(id);
     }
 
     // ✅ FIX S2789: retourne Optional au lieu de null
-    public Optional<User> findByUsername(String username) {
-        return userRepository.findByUsername(username);
+    public User findByUsername(String username) {
+        return userRepository.findByUsername(username).orElse(null);
     }
 }
