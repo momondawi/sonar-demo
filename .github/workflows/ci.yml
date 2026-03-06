@@ -80,8 +80,8 @@ jobs:
           mvn clean verify sonar:sonar \
             -Dsonar.projectKey=sonar-demo \
             -Dsonar.projectName="SonarQube CI/CD Demo" \
-            -Dsonar.host.url=${{ secrets.SONAR_HOST_URL }} \
-            -Dsonar.token=${{ secrets.SONAR_TOKEN }} \
+            -Dsonar.projectKey=momondawi_sonar-demo \
+            -Dsonar.organization=momondawi \
             -Dsonar.qualitygate.wait=true \
             -Dsonar.branch.name=${{ github.ref_name }}
 
