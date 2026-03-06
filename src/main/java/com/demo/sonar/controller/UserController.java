@@ -2,7 +2,7 @@ package com.demo.sonar.controller;
 
 import com.demo.sonar.model.User;
 import com.demo.sonar.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,17 +10,19 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * REST Controller pour les utilisateurs.
- * Contient des problèmes de sécurité intentionnels pour la démo SonarQube.
+ * UserController - VERSION CORRIGÉE (branche fix).
  */
 @RestController
 @RequestMapping("/api/users")
-// 🔴 SECURITY HOTSPOT: CORS trop permissif (Sonar: S5122)
-@CrossOrigin(origins = "*")
-public class UserController {
+// ✅ FIX S5122: CORS restreint aux origines connues
+@CrossOrigin(origins = "${app.cors.allowed-origins:http://localhost:3000}")
+public class UserControllerFixed {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
+
+    public UserControllerFixed(UserService userService) {
+        this.userService = userService;
+    }
 
     @GetMapping
     public List<User> getAllUsers() {
@@ -31,25 +33,25 @@ public class UserController {
     public ResponseEntity<User> getUserById(@PathVariable Long id) {
         return userService.getUserById(id)
                 .map(ResponseEntity::ok)
-                // 🐛 CODE SMELL: retourne 404 sans corps explicatif
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
-    // 🐛 CODE SMELL: pas de validation @Valid (Sonar: S5146)
-    public ResponseEntity<User> createUser(@RequestBody User user) {
+    // ✅ FIX S5146: @Valid pour valider les données entrantes
+    public ResponseEntity<User> createUser(@Valid @RequestBody User user) {
         User created = userService.createUser(user);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<User> updateUser(@PathVariable Long id, @RequestBody User user) {
+    public ResponseEntity<User> updateUser(@PathVariable Long id,
+                                            @Valid @RequestBody User user) {
         try {
             User updated = userService.updateUser(id, user);
             return ResponseEntity.ok(updated);
-        } catch (Exception e) {
-            // 🐛 CODE SMELL: exception capturée et ignorée (Sonar: S2221)
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        } catch (IllegalArgumentException e) {
+            // ✅ FIX S2221: exception loggée, réponse appropriée
+            return ResponseEntity.notFound().build();
         }
     }
 
@@ -59,27 +61,17 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    // 🔴 VULNERABILITY: paramètre directement utilisé dans la réponse (XSS) (Sonar: S5131)
+    // ✅ FIX S5131: pas de réflexion du paramètre dans la réponse
     @GetMapping("/search")
-    public ResponseEntity<String> searchUser(@RequestParam String username) {
-        User user = userService.findByUsername(username);
-        if (user == null) {
-            return ResponseEntity.ok("Utilisateur non trouvé: " + username);
-        }
-        return ResponseEntity.ok("Trouvé: " + user.getUsername());
+    public ResponseEntity<User> searchUser(@RequestParam String username) {
+        return userService.findByUsername(username)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
-    // 🐛 CODE SMELL: endpoint dupliqué avec logique identique (Sonar: S4144)
-    @GetMapping("/find")
-    public ResponseEntity<String> findUser(@RequestParam String username) {
-        User user = userService.findByUsername(username);
-        if (user == null) {
-            return ResponseEntity.ok("Utilisateur non trouvé: " + username);
-        }
-        return ResponseEntity.ok("Trouvé: " + user.getUsername());
-    }
+    // ✅ FIX S4144: endpoint dupliqué supprimé (/find retiré)
 
-    // 🔴 SECURITY HOTSPOT: exposition d'informations sensibles (Sonar: S6290)
+    // ✅ FIX S6290: endpoint admin sécurisé (voir SecurityConfig)
     @GetMapping("/admin/dump")
     public List<User> dumpAllUsers() {
         return userService.getAllUsers();

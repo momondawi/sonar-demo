@@ -2,74 +2,88 @@ package com.demo.sonar.service;
 
 import com.demo.sonar.model.Product;
 import com.demo.sonar.repository.ProductRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
+import java.math.RoundingMode;
 import java.util.List;
 
+/**
+ * ProductService - VERSION CORRIGÉE (branche fix).
+ */
 @Service
-public class ProductService {
+public class ProductServiceFixed {
 
-    @Autowired
-    private ProductRepository productRepository;
+    private static final Logger logger = LoggerFactory.getLogger(ProductServiceFixed.class);
+
+    // ✅ FIX S109: constante nommée au lieu de magic number
+    private static final BigDecimal AFFORDABLE_PRICE_THRESHOLD = new BigDecimal("99.99");
+
+    private final ProductRepository productRepository;
+
+    public ProductServiceFixed(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
 
     public List<Product> getAllProducts() {
         return productRepository.findAll();
     }
 
+    // ✅ FIX S2259: orElseThrow au lieu de .get()
     public Product getProductById(Long id) {
-        // 🐛 BUG: NoSuchElementException non gérée (Sonar: S2259)
-        return productRepository.findById(id).get();
+        return productRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found: " + id));
     }
 
     public Product createProduct(Product product) {
         return productRepository.save(product);
     }
 
-    // 🐛 CODE SMELL: concaténation de String dans une boucle (Sonar: S1643)
+    // ✅ FIX S1643: StringBuilder au lieu de concaténation dans une boucle
     public String getProductSummary() {
         List<Product> products = productRepository.findAll();
-        String summary = "";
+        StringBuilder summary = new StringBuilder();
         for (Product p : products) {
-            summary += p.getName() + " (" + p.getPrice() + "), ";
+            summary.append(p.getName())
+                   .append(" (")
+                   .append(p.getPrice())
+                   .append("), ");
         }
-        return summary;
+        return summary.toString();
     }
 
-    // 🐛 BUG: division par zéro possible (Sonar: S3518)
+    // ✅ FIX S3518: vérification division par zéro
     public BigDecimal getAveragePrice() {
         List<Product> products = productRepository.findAll();
-        BigDecimal total = BigDecimal.ZERO;
-        for (Product p : products) {
-            total = total.add(p.getPrice());
+        if (products.isEmpty()) {
+            return BigDecimal.ZERO;
         }
-        // Pas de vérification si products.size() == 0
-        return total.divide(BigDecimal.valueOf(products.size()));
+        BigDecimal total = products.stream()
+                .map(Product::getPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return total.divide(BigDecimal.valueOf(products.size()), 2, RoundingMode.HALF_UP);
     }
 
-    // 🐛 CODE SMELL: magic numbers (Sonar: S109)
+    // ✅ FIX S109: constante nommée
     public List<Product> getAffordableProducts() {
-        return productRepository.findByPriceLessThanEqual(new BigDecimal("99.99"));
+        return productRepository.findByPriceLessThanEqual(AFFORDABLE_PRICE_THRESHOLD);
     }
 
-    // 🐛 CODE SMELL: List initialisée mais jamais utilisée (Sonar: S1854)
+    // ✅ FIX S1854: variable inutile supprimée
     public List<Product> searchProducts(String query) {
-        List<Product> results = new ArrayList<>();
-        results = productRepository.findByNameContainingIgnoreCase(query);
-        return results;
+        return productRepository.findByNameContainingIgnoreCase(query);
     }
 
-    // 🐛 BUG: ressource non fermée (ici simulée) - (Sonar: S2093)
+    // ✅ FIX S106: System.out remplacé par logger
     public void processProductExport() {
         StringBuilder sb = new StringBuilder();
         List<Product> products = productRepository.findAll();
         for (Product p : products) {
             sb.append(p.getName()).append(";").append(p.getPrice()).append("\n");
         }
-        // Simulation : dans un vrai cas, un FileWriter non fermé serait détecté
-        System.out.println(sb.toString()); // 🐛 CODE SMELL: System.out (Sonar: S106)
+        logger.info("Product export:\n{}", sb);
     }
 
     public void deleteProduct(Long id) {
@@ -77,7 +91,8 @@ public class ProductService {
     }
 
     public Product updateProduct(Long id, Product updatedProduct) {
-        Product product = productRepository.findById(id).get();
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found: " + id));
         product.setName(updatedProduct.getName());
         product.setDescription(updatedProduct.getDescription());
         product.setPrice(updatedProduct.getPrice());

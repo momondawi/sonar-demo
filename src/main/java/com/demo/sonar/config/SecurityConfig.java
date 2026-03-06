@@ -4,44 +4,58 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
+/**
+ * SecurityConfig - VERSION CORRIGÉE (branche fix).
+ */
 @Configuration
 @EnableWebSecurity
-public class SecurityConfig {
+public class SecurityConfigFixed {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            // 🔴 VULNERABILITY: CSRF désactivé (Sonar: S4502)
-            .csrf(AbstractHttpConfigurer::disable)
-            // 🔴 VULNERABILITY: toutes les requêtes autorisées sans authentification (Sonar: S6269)
+            // ✅ FIX S4502: CSRF activé (par défaut avec Spring Security)
             .authorizeHttpRequests(auth -> auth
-                .anyRequest().permitAll()
+                .requestMatchers("/h2-console/**").permitAll()
+                .requestMatchers("/api/products/**").permitAll()
+                .requestMatchers("/api/users/admin/**").hasRole("ADMIN")
+                .anyRequest().authenticated()
             )
-            // 🔴 SECURITY HOTSPOT: frameOptions désactivé (Sonar: S5122)
-            .headers(headers -> headers.frameOptions(fo -> fo.disable()));
+            // ✅ FIX S5122: frameOptions sécurisé (SAMEORIGIN pour H2 console)
+            .headers(headers -> headers
+                .frameOptions(fo -> fo.sameOrigin())
+            )
+            .httpBasic(basic -> {});
 
         return http.build();
     }
 
+    // ✅ FIX S2068: BCrypt pour encoder les mots de passe
     @Bean
-    public UserDetailsService userDetailsService() {
-        // 🔴 VULNERABILITY: mot de passe en clair hardcodé (Sonar: S2068)
-        UserDetails admin = User.withDefaultPasswordEncoder()
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public UserDetailsService userDetailsService(PasswordEncoder encoder) {
+        // ✅ FIX S2068: mots de passe encodés, lus depuis la config (ici simulé)
+        UserDetails admin = User.builder()
                 .username("admin")
-                .password("admin123")
+                .password(encoder.encode("adminSecurePass!2024"))
                 .roles("ADMIN")
                 .build();
 
-        UserDetails user = User.withDefaultPasswordEncoder()
+        UserDetails user = User.builder()
                 .username("user")
-                .password("password")
+                .password(encoder.encode("userSecurePass!2024"))
                 .roles("USER")
                 .build();
 

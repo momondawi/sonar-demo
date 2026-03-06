@@ -3,62 +3,70 @@ package com.demo.sonar.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
+import java.io.Serial;
 import java.io.Serializable;
-import java.util.Date;
+import java.time.LocalDateTime;
+import java.util.Objects;
 
 /**
- * User entity - intentionally contains several code smells and bugs for SonarQube demo.
+ * User entity - VERSION CORRIGÉE (branche fix).
  */
 @Entity
 @Table(name = "users")
-public class User implements Serializable {
+public class UserFixed implements Serializable {
 
-    // 🐛 BUG: serialVersionUID manquant (Sonar: S2057)
-    // 🔴 VULNERABILITY: champ statique mutable public (Sonar: S2696)
-    public static String DEFAULT_ROLE = "USER";
+    // ✅ FIX S2057: serialVersionUID présent
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    // ✅ FIX S2696: constante finale (immutable)
+    public static final String DEFAULT_ROLE = "USER";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @NotBlank
+    @Size(min = 3, max = 50)
     private String username;
 
-    // 🔴 SECURITY HOTSPOT: mot de passe stocké en clair (Sonar: S2068)
-    private String password = "admin123";
+    // ✅ FIX S2068: plus de mot de passe en dur
+    private String password;
 
     @Email
     private String email;
 
     private String role;
 
-    // 🐛 CODE SMELL: utilisation de java.util.Date au lieu de java.time (Sonar: S2789)
-    private Date createdAt;
+    // ✅ FIX S2789: java.time au lieu de java.util.Date
+    private LocalDateTime createdAt;
 
-    // 🐛 CODE SMELL: champ non utilisé (Sonar: S1068)
-    private String unusedField;
+    // ✅ FIX S1068: champ inutile supprimé
 
-    // Constructeur vide requis par JPA
-    public User() {
-        this.createdAt = new Date();
+    public UserFixed() {
+        this.createdAt = LocalDateTime.now();
         this.role = DEFAULT_ROLE;
     }
 
-    public User(String username, String email) {
+    public UserFixed(String username, String email) {
         this();
         this.username = username;
         this.email = email;
     }
 
-    // 🐛 CODE SMELL: equals() sans hashCode() (Sonar: S1206)
+    // ✅ FIX S1206: equals() ET hashCode() présents
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (obj == null) return false;
-        if (!(obj instanceof User)) return false;
-        User other = (User) obj;
-        return this.id != null && this.id.equals(other.id);
+        if (!(obj instanceof UserFixed other)) return false;
+        return Objects.equals(this.id, other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 
     // Getters & Setters
@@ -77,6 +85,6 @@ public class User implements Serializable {
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
 
-    public Date getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Date createdAt) { this.createdAt = createdAt; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }
