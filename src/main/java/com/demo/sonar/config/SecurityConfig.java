@@ -43,15 +43,19 @@ public class SecurityConfig {
 
     @Bean
     public UserDetailsService userDetailsService(PasswordEncoder encoder) {
+        // ✅ Mots de passe lus depuis les variables d'environnement
+        String adminPassword = System.getenv().getOrDefault("ADMIN_PASSWORD", "changeme-admin");
+        String userPassword  = System.getenv().getOrDefault("USER_PASSWORD",  "changeme-user");
+
         UserDetails admin = User.builder()
                 .username("admin")
-                .password(encoder.encode("adminSecurePass!2024"))
+                .password(encoder.encode(adminPassword))
                 .roles("ADMIN")
                 .build();
 
         UserDetails user = User.builder()
                 .username("user")
-                .password(encoder.encode("userSecurePass!2024"))
+                .password(encoder.encode(userPassword))
                 .roles("USER")
                 .build();
 

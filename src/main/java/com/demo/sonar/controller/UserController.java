@@ -11,7 +11,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
-// ✅ FIX S5122: CORS restreint
 @CrossOrigin(origins = "${app.cors.allowed-origins:http://localhost:3000}")
 public class UserController {
 
@@ -33,17 +32,23 @@ public class UserController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // ✅ FIX: utilise UserRequest (DTO) au lieu de l'entité JPA User
     @PostMapping
-    // ✅ FIX S5146: @Valid pour valider les données entrantes
-    public ResponseEntity<User> createUser(@Valid @RequestBody User user) {
+    public ResponseEntity<User> createUser(@Valid @RequestBody UserRequest request) {
+        User user = new User(request.getUsername(), request.getEmail());
+        user.setPassword(request.getPassword());
+        if (request.getRole() != null) user.setRole(request.getRole());
         User created = userService.createUser(user);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    // ✅ FIX: utilise UserRequest (DTO) au lieu de l'entité JPA User
     @PutMapping("/{id}")
     public ResponseEntity<User> updateUser(@PathVariable Long id,
-                                            @Valid @RequestBody User user) {
+                                            @Valid @RequestBody UserRequest request) {
         try {
+            User user = new User(request.getUsername(), request.getEmail());
+            user.setPassword(request.getPassword());
             User updated = userService.updateUser(id, user);
             return ResponseEntity.ok(updated);
         } catch (IllegalArgumentException e) {
@@ -57,7 +62,6 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    // ✅ FIX S5131: paramètre non reflété dans la réponse
     @GetMapping("/search")
     public ResponseEntity<User> searchUser(@RequestParam String username) {
         User user = userService.findByUsername(username);
@@ -66,8 +70,6 @@ public class UserController {
         }
         return ResponseEntity.ok(user);
     }
-
-    // ✅ FIX S4144: endpoint /find supprimé (était un doublon de /search)
 
     @GetMapping("/admin/dump")
     public List<User> dumpAllUsers() {

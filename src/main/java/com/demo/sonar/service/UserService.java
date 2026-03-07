@@ -30,8 +30,8 @@ public class UserService {
     }
 
     public User createUser(User user) {
-        // ✅ FIX S2068: ne plus logger le mot de passe
-        logger.info("Creating user: {}", user.getUsername());
+        // ✅ FIX: ne pas logger de données contrôlées par l'utilisateur
+        logger.info("Creating new user");
         return userRepository.save(user);
     }
 
