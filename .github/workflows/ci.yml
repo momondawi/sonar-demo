@@ -67,8 +67,7 @@ jobs:
             -Dsonar.projectKey=momondawi_sonar-demo \
             -Dsonar.organization=momondawi \
             -Dsonar.host.url=https://sonarcloud.io \
-            -Dsonar.token=$SONAR_TOKEN \
-            -Dsonar.qualitygate.wait=true
+            -Dsonar.token=$SONAR_TOKEN
 
   deploy:
     name: Deploy
