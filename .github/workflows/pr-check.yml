@@ -2,7 +2,7 @@ name: Pull Request Quality Check
 
 on:
   pull_request:
-    branches: [ main, fix ]
+    branches: [ master, fix ]
 
 jobs:
   quality-check:
@@ -24,16 +24,16 @@ jobs:
       - name: Run Tests
         run: mvn clean verify -B
 
-      - name: SonarQube PR Analysis
+      - name: SonarCloud PR Analysis
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
         run: |
           mvn sonar:sonar \
-            -Dsonar.projectKey=sonar-demo \
-            -Dsonar.host.url=${{ secrets.SONAR_HOST_URL }} \
-            -Dsonar.token=${{ secrets.SONAR_TOKEN }} \
+            -Dsonar.projectKey=momondawi_sonar-demo \
+            -Dsonar.organization=momondawi \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.token=$SONAR_TOKEN \
             -Dsonar.qualitygate.wait=true \
             -Dsonar.pullrequest.key=${{ github.event.number }} \
             -Dsonar.pullrequest.branch=${{ github.head_ref }} \
@@ -48,5 +48,5 @@ jobs:
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: '❌ **Quality Gate FAILED** — SonarQube a détecté des problèmes critiques. Consulte le dashboard SonarQube avant de merger.'
+              body: '❌ **Quality Gate FAILED** — SonarCloud a détecté des problèmes critiques.'
             })
