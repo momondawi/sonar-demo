@@ -2,9 +2,9 @@ name: CI/CD Pipeline with SonarQube
 
 on:
   push:
-    branches: [ main, fix, develop ]
+    branches: [ master, fix ]
   pull_request:
-    branches: [ main ]
+    branches: [ master ]
 
 jobs:
   # ─────────────────────────────────────────────
@@ -86,7 +86,7 @@ jobs:
             -Dsonar.branch.name=${{ github.ref_name }}
 
       # 💡 DÉMONSTRATION : le pipeline s'arrête ici si le Quality Gate échoue
-      # Sur la branche main (code bugué) → ÉCHEC attendu
+      # Sur la branche master (code bugué) → ÉCHEC attendu
       # Sur la branche fix (code corrigé) → SUCCÈS attendu
 
   # ─────────────────────────────────────────────
