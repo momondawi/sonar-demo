@@ -1,4 +1,4 @@
-name: CI/CD Pipeline with SonarQube
+name: CI/CD Pipeline with SonarCloud
 
 on:
   push:
@@ -7,9 +7,6 @@ on:
     branches: [ master ]
 
 jobs:
-  # ─────────────────────────────────────────────
-  # JOB 1 : Build & Test
-  # ─────────────────────────────────────────────
   build-and-test:
     name: 🔨 Build & Test
     runs-on: ubuntu-latest
@@ -18,7 +15,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # Obligatoire pour SonarQube (analyse des nouveaux commits)
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -30,24 +27,14 @@ jobs:
       - name: Build & Run Tests with Coverage
         run: mvn clean verify -B
 
-      - name: Upload test results
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: test-results
-          path: target/surefire-reports/
-
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
         with:
           name: jacoco-report
           path: target/site/jacoco/
 
-  # ─────────────────────────────────────────────
-  # JOB 2 : SonarQube Analysis
-  # ─────────────────────────────────────────────
-  sonarqube-analysis:
-    name: 🔍 SonarQube Analysis
+  sonarcloud-analysis:
+    name: 🔍 SonarCloud Analysis
     runs-on: ubuntu-latest
     needs: build-and-test
 
@@ -64,38 +51,28 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Cache SonarQube packages
+      - name: Cache SonarCloud packages
         uses: actions/cache@v4
         with:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
 
-      - name: Analyse avec SonarQube
+      - name: Analyze with SonarCloud
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
         run: |
           mvn clean verify sonar:sonar \
-            -Dsonar.projectKey=sonar-demo \
-            -Dsonar.projectName="SonarQube CI/CD Demo" \
-            -Dsonar.host.url=${{ secrets.SONAR_HOST_URL }} \
-            -Dsonar.token=${{ secrets.SONAR_TOKEN }} \
-            -Dsonar.qualitygate.wait=true \
-            -Dsonar.branch.name=${{ github.ref_name }}
+            -Dsonar.projectKey=momondawi_sonar-demo \
+            -Dsonar.organization=momondawi \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.token=$SONAR_TOKEN
 
-      # 💡 DÉMONSTRATION : le pipeline s'arrête ici si le Quality Gate échoue
-      # Sur la branche master (code bugué) → ÉCHEC attendu
-      # Sur la branche fix (code corrigé) → SUCCÈS attendu
-
-  # ─────────────────────────────────────────────
-  # JOB 3 : Deploy (seulement si Sonar passe)
-  # ─────────────────────────────────────────────
   deploy:
-    name: 🚀 Deploy
+    name: Deploy
     runs-on: ubuntu-latest
-    needs: sonarqube-analysis
+    needs: sonarcloud-analysis
     if: github.ref == 'refs/heads/fix' && github.event_name == 'push'
 
     steps:
@@ -109,14 +86,11 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build Docker image
-        run: |
-          mvn clean package -DskipTests -B
-          docker build -t sonar-demo:${{ github.sha }} .
-          docker tag sonar-demo:${{ github.sha }} sonar-demo:latest
+      - name: Build artifact
+        run: mvn clean package -DskipTests -B
 
-      - name: Deploy success notification
+      - name: Deploy success
         run: |
-          echo "✅ Quality Gate passed! Application deployed."
-          echo "Branch: ${{ github.ref_name }}"
-          echo "Commit: ${{ github.sha }}"
+          echo "✅ Quality Gate passed!"
+          echo "Branch : ${{ github.ref_name }}"
+          echo "Commit : ${{ github.sha }}"
