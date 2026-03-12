@@ -2,25 +2,23 @@ package com.demo.sonar.controller;
 
 import com.demo.sonar.model.User;
 import com.demo.sonar.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * REST Controller pour les utilisateurs.
- * Contient des problèmes de sécurité intentionnels pour la démo SonarQube.
- */
 @RestController
 @RequestMapping("/api/users")
-// 🔴 SECURITY HOTSPOT: CORS trop permissif (Sonar: S5122)
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = "${app.cors.allowed-origins:http://localhost:3000}")
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
 
     @GetMapping
     public List<User> getAllUsers() {
@@ -31,25 +29,30 @@ public class UserController {
     public ResponseEntity<User> getUserById(@PathVariable Long id) {
         return userService.getUserById(id)
                 .map(ResponseEntity::ok)
-                // 🐛 CODE SMELL: retourne 404 sans corps explicatif
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // ✅ FIX: utilise UserRequest (DTO) au lieu de l'entité JPA User
     @PostMapping
-    // 🐛 CODE SMELL: pas de validation @Valid (Sonar: S5146)
-    public ResponseEntity<User> createUser(@RequestBody User user) {
+    public ResponseEntity<User> createUser(@Valid @RequestBody UserRequest request) {
+        User user = new User(request.getUsername(), request.getEmail());
+        user.setPassword(request.getPassword());
+        if (request.getRole() != null) user.setRole(request.getRole());
         User created = userService.createUser(user);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    // ✅ FIX: utilise UserRequest (DTO) au lieu de l'entité JPA User
     @PutMapping("/{id}")
-    public ResponseEntity<User> updateUser(@PathVariable Long id, @RequestBody User user) {
+    public ResponseEntity<User> updateUser(@PathVariable Long id,
+                                            @Valid @RequestBody UserRequest request) {
         try {
+            User user = new User(request.getUsername(), request.getEmail());
+            user.setPassword(request.getPassword());
             User updated = userService.updateUser(id, user);
             return ResponseEntity.ok(updated);
-        } catch (Exception e) {
-            // 🐛 CODE SMELL: exception capturée et ignorée (Sonar: S2221)
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
         }
     }
 
@@ -59,27 +62,15 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    // 🔴 VULNERABILITY: paramètre directement utilisé dans la réponse (XSS) (Sonar: S5131)
     @GetMapping("/search")
-    public ResponseEntity<String> searchUser(@RequestParam String username) {
+    public ResponseEntity<User> searchUser(@RequestParam String username) {
         User user = userService.findByUsername(username);
         if (user == null) {
-            return ResponseEntity.ok("Utilisateur non trouvé: " + username);
+            return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok("Trouvé: " + user.getUsername());
+        return ResponseEntity.ok(user);
     }
 
-    // 🐛 CODE SMELL: endpoint dupliqué avec logique identique (Sonar: S4144)
-    @GetMapping("/find")
-    public ResponseEntity<String> findUser(@RequestParam String username) {
-        User user = userService.findByUsername(username);
-        if (user == null) {
-            return ResponseEntity.ok("Utilisateur non trouvé: " + username);
-        }
-        return ResponseEntity.ok("Trouvé: " + user.getUsername());
-    }
-
-    // 🔴 SECURITY HOTSPOT: exposition d'informations sensibles (Sonar: S6290)
     @GetMapping("/admin/dump")
     public List<User> dumpAllUsers() {
         return userService.getAllUsers();

@@ -3,45 +3,42 @@ package com.demo.sonar.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
+import java.io.Serial;
 import java.io.Serializable;
-import java.util.Date;
+import java.time.LocalDateTime;
+import java.util.Objects;
 
-/**
- * User entity - intentionally contains several code smells and bugs for SonarQube demo.
- */
+// ✅ FIX: java.time, serialVersionUID, equals+hashCode, constante finale
 @Entity
 @Table(name = "users")
 public class User implements Serializable {
 
-    // 🐛 BUG: serialVersionUID manquant (Sonar: S2057)
-    // 🔴 VULNERABILITY: champ statique mutable public (Sonar: S2696)
-    public static String DEFAULT_ROLE = "USER";
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    public static final String DEFAULT_ROLE = "USER";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @NotBlank
+    @Size(min = 3, max = 50)
     private String username;
 
-    // 🔴 SECURITY HOTSPOT: mot de passe stocké en clair (Sonar: S2068)
-    private String password = "admin123";
+    private String password;
 
     @Email
     private String email;
 
     private String role;
 
-    // 🐛 CODE SMELL: utilisation de java.util.Date au lieu de java.time (Sonar: S2789)
-    private Date createdAt;
+    private LocalDateTime createdAt;
 
-    // 🐛 CODE SMELL: champ non utilisé (Sonar: S1068)
-    private String unusedField;
-
-    // Constructeur vide requis par JPA
     public User() {
-        this.createdAt = new Date();
+        this.createdAt = LocalDateTime.now();
         this.role = DEFAULT_ROLE;
     }
 
@@ -51,17 +48,18 @@ public class User implements Serializable {
         this.email = email;
     }
 
-    // 🐛 CODE SMELL: equals() sans hashCode() (Sonar: S1206)
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (obj == null) return false;
-        if (!(obj instanceof User)) return false;
-        User other = (User) obj;
-        return this.id != null && this.id.equals(other.id);
+        if (!(obj instanceof User other)) return false;
+        return Objects.equals(this.id, other.id);
     }
 
-    // Getters & Setters
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -77,6 +75,6 @@ public class User implements Serializable {
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
 
-    public Date getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Date createdAt) { this.createdAt = createdAt; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }
