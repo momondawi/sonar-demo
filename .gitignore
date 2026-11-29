@@ -12,3 +12,7 @@ target/
 .idea/
 *.iml
 *.log
+compiler.xml
+encodings.xml
+misc.xml
+jarRepositories.xml
